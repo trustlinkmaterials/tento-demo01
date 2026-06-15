@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>tento 顧客管理システム</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Helvetica Neue',Arial,'Hiragino Sans','Noto Sans JP',sans-serif;font-size:13px;background:#f4f4f1;color:#1a1a1a}
+:root{
+  --green:#1D9E75;--green-l:#E1F5EE;--green-m:#5DCAA5;
+  --amber:#EF9F27;--amber-l:#FAEEDA;
+  --blue-l:#E6F1FB;--blue:#185FA5;
+  --red-l:#FCEBEB;--red:#A32D2D;
+  --border:rgba(0,0,0,0.1);
+  --card:#fff;--bg:#f4f4f1;--muted:#777;--faint:#bbb;
+}
+.layout{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:200px;flex-shrink:0;background:#fff;border-right:0.5px solid var(--border);display:flex;flex-direction:column;padding:0}
+.sidebar-logo{padding:18px 18px 14px;border-bottom:0.5px solid var(--border);font-size:16px;font-weight:700;color:#1a1a1a}
+.sidebar-logo em{color:var(--green);font-style:normal}
+.sidebar-logo small{display:block;font-size:10px;font-weight:400;color:var(--muted);margin-top:2px;letter-spacing:.04em}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 18px;font-size:13px;color:var(--muted);cursor:pointer;border-left:3px solid transparent;transition:all .15s}
+.nav-item:hover{background:#f9f9f7;color:#1a1a1a}
+.nav-item.on{color:var(--green);background:var(--green-l);border-left-color:var(--green);font-weight:500}
+.nav-item .icon{font-size:16px;width:18px;text-align:center}
+.nav-section{font-size:10px;font-weight:600;color:var(--faint);letter-spacing:.08em;text-transform:uppercase;padding:16px 18px 6px}
+.sidebar-footer{margin-top:auto;padding:14px 18px;border-top:0.5px solid var(--border);font-size:11px;color:var(--muted)}
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.topbar{background:#fff;border-bottom:0.5px solid var(--border);padding:10px 22px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:600;color:#1a1a1a}
+.alert-pill{background:var(--red-l);color:var(--red);font-size:11px;font-weight:600;padding:3px 12px;border-radius:999px;cursor:pointer;border:0.5px solid #F09595}
+.content{flex:1;overflow-y:auto;padding:20px 24px}
+.page{display:none}
+.page.on{display:block}
+.card{background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.card-title{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:11px;color:var(--muted);font-weight:500}
+.fg input,.fg select,.fg textarea{font-size:12px;padding:7px 9px;border:0.5px solid rgba(0,0,0,0.15);border-radius:8px;background:#fafaf8;color:#1a1a1a;width:100%;outline:none;transition:border .15s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--green);background:#fff}
+.fg textarea{resize:vertical;min-height:60px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn-primary{background:var(--green);color:#fff}
+.btn-outline{background:#fff;color:#1a1a1a;border:0.5px solid var(--border)}
+.btn-blue{background:var(--blue-l);color:var(--blue);border:0.5px solid #85B7EB}
+.btn-danger{background:var(--red-l);color:var(--red);border:0.5px solid #F09595}
+.divv{height:0.5px;background:var(--border);margin:14px 0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:10px;font-weight:600}
+.badge-buy{background:var(--blue-l);color:#0C447C}
+.badge-sell{background:var(--amber-l);color:#633806}
+.badge-suumo{background:#E6F1FB;color:#185FA5}
+.badge-new{background:var(--green-l);color:#085041;border:0.5px solid var(--green-m)}
+.badge-return{background:var(--amber-l);color:#633806;border:0.5px solid var(--amber)}
+.badge-done{background:var(--green-l);color:#085041}
+.badge-pending{background:var(--red-l);color:var(--red)}
+.badge-today{background:#FAEEDA;color:#633806}
+.badge-delay{background:var(--red-l);color:var(--red)}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--card);border:0.5px solid var(--border);border-radius:10px;padding:14px 16px}
+.stat-label{font-size:10px;color:var(--muted);font-weight:500;margin-bottom:6px}
+.stat-val{font-size:26px;font-weight:700;color:#1a1a1a;line-height:1}
+.stat-sub{font-size:10px;color:var(--muted);margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#f9f9f7;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;color:var(--muted);border-bottom:0.5px solid var(--border);white-space:nowrap}
+td{padding:9px 10px;border-bottom:0.5px solid rgba(0,0,0,0.06);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr.row-alert td{background:#fff8f8}
+tr.row-delay td{background:#fff5f5}
+tr:hover td{background:#f9f9f7}
+tr.row-alert:hover td{background:#ffefef}
+.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0}
+.actions{display:flex;gap:4px}
+.btn-xs{font-size:11px;padding:3px 9px;border-radius:6px;border:0.5px solid var(--border);background:#fff;color:#1a1a1a;cursor:pointer}
+.btn-xs:hover{background:#f4f4f1}
+.search-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.search-bar input,.search-bar select{font-size:12px;padding:7px 10px;border:0.5px solid var(--border);border-radius:8px;background:#fff;color:#1a1a1a;outline:none}
+.search-bar input{width:200px}
+.search-bar input:focus,.search-bar select:focus{border-color:var(--green)}
+.count-badge{font-size:11px;color:var(--muted);margin-left:auto}
+.tbl-wrap{background:var(--card);border:0.5px solid var(--border);border-radius:12px;overflow:hidden}
+.detail-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:100;align-items:center;justify-content:center}
+.detail-overlay.on{display:flex}
+.detail-modal{background:#fff;border-radius:14px;width:680px;max-height:85vh;overflow-y:auto;padding:24px}
+.modal-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.modal-close{margin-left:auto;background:none;border:none;font-size:20px;color:var(--muted);cursor:pointer;line-height:1}
+.info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.info-cell{background:#f9f9f7;border-radius:8px;padding:8px 10px}
+.info-cell .l{font-size:10px;color:var(--muted);margin-bottom:3px}
+.info-cell .v{font-size:12px;font-weight:600}
+.action-log{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.log-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:#f9f9f7;font-size:11px}
+.log-row.log-alert{background:#fff5f5}
+.log-date{color:var(--muted);width:36px;flex-shrink:0}
+.inbox-list{display:flex;flex-direction:column;gap:8px}
+.inbox-card{background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:14px 16px}
+.inbox-card.inbox-new{border-color:var(--green-m)}
+.inbox-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.extracted-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.ex-cell{background:#f9f9f7;border-radius:8px;padding:8px 10px}
+.ex-cell .l{font-size:10px;color:var(--muted);margin-bottom:3px}
+.ex-cell .v{font-size:13px;font-weight:600}
+.match-alert{background:var(--amber-l);border:0.5px solid var(--amber);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.match-alert-title{font-size:12px;font-weight:600;color:#633806;margin-bottom:8px}
+.match-row{display:flex;align-items:center;gap:7px;background:#fff;border-radius:7px;padding:7px 10px;margin-bottom:5px;font-size:11px}
+.match-row:last-child{margin-bottom:0}
+.match-date{background:#FAC775;color:#633806;padding:1px 8px;border-radius:999px;font-size:10px;font-weight:600}
+.prop-pill{background:#f4f4f1;color:var(--muted);padding:1px 8px;border-radius:999px;font-size:10px}
+.match-box-section{background:var(--amber-l);border:0.5px solid var(--amber);border-radius:10px;padding:12px 14px}
+.match-box-title{font-size:12px;font-weight:600;color:#633806;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.matched-customer{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border-radius:8px;margin-bottom:6px;font-size:12px}
+.matched-customer:last-child{margin-bottom:0}
+.mail-preview{background:#f9f9f7;border:0.5px solid var(--border);border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.7;white-space:pre-wrap;margin-bottom:10px}
+.section-divider{display:flex;align-items:center;gap:10px;margin:20px 0 14px}
+.section-divider span{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+.section-divider::before,.section-divider::after{content:'';flex:1;height:0.5px;background:var(--border)}
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <em>tento</em> CRM
+      <small>顧客管理システム</small>
+    </div>
+    <div class="nav-section">メイン</div>
+    <div class="nav-item on" onclick="nav('dashboard')">
+      <span class="icon">▦</span> ダッシュボード
+    </div>
+    <div class="nav-item" onclick="nav('customers')">
+      <span class="icon">◉</span> 顧客リスト
+    </div>
+    <div class="nav-item" onclick="nav('register')">
+      <span class="icon">＋</span> 新規登録
+    </div>
+    <div class="nav-section">反響・物件</div>
+    <div class="nav-item" onclick="nav('inbox')">
+      <span class="icon">✉</span> 反響受信トレイ
+      <span style="margin-left:auto;background:var(--red-l);color:var(--red);font-size:10px;font-weight:600;padding:1px 7px;border-radius:999px">1</span>
+    </div>
+    <div class="nav-item" onclick="nav('matching')">
+      <span class="icon">◎</span> 物件マッチング
+    </div>
+    <div class="sidebar-footer">tento 川手さん</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="topbar-title">ダッシュボード</span>
+      <span style="flex:1"></span>
+      <span class="alert-pill" onclick="nav('customers')">⚡ アクション期限 2件</span>
+    </div>
+
+    <div class="content">
+
+      <!-- ダッシュボード -->
+      <div class="page on" id="page-dashboard">
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-label">顧客総数</div><div class="stat-val">5</div><div class="stat-sub">購入3 / 売却2</div></div>
+          <div class="stat"><div class="stat-label">アクション期限切れ</div><div class="stat-val" style="color:var(--red)">2</div><div class="stat-sub">要対応</div></div>
+          <div class="stat"><div class="stat-label">今月の新規反響</div><div class="stat-val">3</div><div class="stat-sub">SUUMO経由</div></div>
+          <div class="stat"><div class="stat-label">成約済み</div><div class="stat-val" style="color:var(--green)">1</div><div class="stat-sub">今月</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">要対応 — アクション期限切れ</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr>
+                <th style="width:32px"></th>
+                <th>氏名</th><th>属性</th><th>電話番号</th><th>次のアクション</th><th>期限</th><th>操作</th>
+              </tr></thead>
+              <tbody>
+                <tr class="row-delay">
+                  <td><div class="av" style="background:var(--blue-l);color:#0C447C">田中</div></td>
+                  <td><strong>田中 花子</strong></td>
+                  <td><span class="badge badge-buy">購入</span></td>
+                  <td>090-0001-1111</td>
+                  <td>内見日程調整</td>
+                  <td style="color:var(--red);font-weight:600">今日</td>
+                  <td><div class="actions"><button class="btn-xs" onclick="openDetail('tanaka')">詳細</button></div></td>
+                </tr>
+                <tr class="row-delay">
+                  <td><div class="av" style="background:var(--amber-l);color:#633806">佐藤</div></td>
+                  <td><strong>佐藤 一郎</strong></td>
+                  <td><span class="badge badge-sell">売却</span></td>
+                  <td>080-2222-3333</td>
+                  <td>査定書送付</td>
+                  <td style="color:var(--red);font-weight:600">昨日</td>
+                  <td><div class="actions"><button class="btn-xs">詳細</button></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">最近の反響（SUUMO 自動取込）</div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>氏名</th><th>電話番号</th><th>物件</th><th>内見</th><th>登録日時</th><th>状態</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>山田 太郎</strong> <span class="badge badge-new">新規</span></td>
+                  <td>080-1234-5678</td>
+                  <td>港区 マンション</td>
+                  <td>あり</td>
+                  <td style="color:var(--muted)">今日 11:42</td>
+                  <td><span class="badge badge-pending">未処理</span></td>
+                </tr>
+                <tr>
+                  <td><strong>田中 花子</strong> <span class="badge badge-return">再訪</span></td>
+                  <td>090-0001-1111</td>
+                  <td>渋谷区 マンション</td>
+                  <td>あり</td>
+                  <td style="color:var(--muted)">6/14 09:12</td>
+                  <td><span class="badge badge-done">登録済</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 顧客リスト -->
+      <div class="page" id="page-customers">
+        <div class="search-bar">
+          <input placeholder="氏名・電話で検索..." id="search-input" oninput="filterList()" />
+          <select id="filter-attr" onchange="filterList()">
+            <option value="">すべての属性</option>
+            <option value="購入">購入希望</option>
+            <option value="売却">売却希望</option>
+          </select>
+          <select id="filter-status" onchange="filterList()">
+            <option value="">すべての状態</option>
+            <option value="要対応">要対応</option>
+            <option value="完了">完了</option>
+          </select>
+          <span class="count-badge" id="list-count">5件</span>
+          <button class="btn btn-primary" onclick="nav('register')" style="margin-left:8px">＋ 新規登録</button>
+        </div>
+        <div class="tbl-wrap">
+          <table id="customer-table">
+            <thead><tr>
+              <th style="width:32px"></th>
+              <th style="width:90px">氏名</th>
+              <th style="width:52px">属性</th>
+              <th style="width:100px">電話番号</th>
+              <th style="width:68px">物件種別</th>
+              <th style="width:80px">希望額</th>
+              <th style="width:70px">エリア</th>
+              <th style="width:100px">次のアクション</th>
+              <th style="width:55px">期限</th>
+              <th style="width:60px">状態</th>
+              <th style="width:70px">操作</th>
+            </tr></thead>
+            <tbody id="customer-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 新規登録 -->
+      <div class="page" id="page-register">
+        <div class="card">
+          <div class="card-title">基本情報</div>
+          <div class="g3" style="margin-bottom:12px">
+            <div class="fg"><label>氏名 *</label><input placeholder="田中 花子" /></div>
+            <div class="fg"><label>フリガナ</label><input placeholder="タナカ ハナコ" /></div>
+            <div class="fg"><label>電話番号 *</label><input placeholder="090-0000-0000" oninput="checkDuplicate(this)" /></div>
+            <div class="fg"><label>メールアドレス</label><input placeholder="hanako@example.com" /></div>
+            <div class="fg"><label>性別</label><select><option>選択</option><option>男性</option><option>女性</option><option>未回答</option></select></div>
+            <div class="fg"><label>年齢（任意）</label><input placeholder="35" /></div>
+            <div class="fg"><label>職業</label><select><option>選択</option><option>会社員</option><option>自営業</option><option>その他</option></select></div>
+            <div class="fg"><label>家族構成</label><input placeholder="夫婦＋子1人" /></div>
+            <div class="fg"><label>属性 *</label><select id="attr-select" onchange="toggleAttr()"><option>購入希望</option><option>売却希望</option></select></div>
+          </div>
+
+          <div id="dup-alert" style="display:none;background:var(--amber-l);border:0.5px solid var(--amber);border-radius:8px;padding:10px 12px;margin-bottom:12px">
+            <div style="font-size:12px;font-weight:600;color:#633806;margin-bottom:6px">⚠ 過去に問い合わせがある顧客です</div>
+            <div class="match-row"><span class="match-date">2025年5月</span><span class="badge badge-suumo" style="font-size:10px">SUUMO</span><span class="prop-pill">マンション（渋谷区）</span><span style="margin-left:auto;color:#085041;font-size:10px;font-weight:600">対応済</span></div>
+            <div class="match-row"><span class="match-date">2025年11月</span><span class="badge badge-suumo" style="font-size:10px">SUUMO</span><span class="prop-pill">土地（世田谷区）</span><span style="margin-left:auto;color:#085041;font-size:10px;font-weight:600">対応済</span></div>
+          </div>
+
+          <div class="divv"></div>
+          <div class="card-title">物件希望条件</div>
+          <div class="g4" style="margin-bottom:12px">
+            <div class="fg"><label>物件種別</label><select><option>選択</option><option>マンション</option><option>戸建</option><option>土地</option></select></div>
+            <div class="fg"><label>間取り</label><input placeholder="3LDK" /></div>
+            <div class="fg" id="price-label"><label>希望購入額</label><input placeholder="4,000万円" /></div>
+            <div class="fg"><label>希望時期</label><input placeholder="2026年内" /></div>
+            <div class="fg"><label>エリア</label><input placeholder="渋谷区・港区" /></div>
+            <div class="fg"><label>築年数</label><input placeholder="10年以内" /></div>
+            <div class="fg"><label>広さ</label><input placeholder="70㎡以上" /></div>
+            <div class="fg"><label>内見希望</label><select><option>未定</option><option>あり</option><option>なし</option></select></div>
+          </div>
+
+          <div class="divv"></div>
+          <div class="card-title">反響・初回アクション</div>
+          <div class="g3">
+            <div class="fg"><label>反響元</label><select><option>SUUMO（自動）</option><option>自社メール</option><option>電話</option><option>その他</option></select></div>
+            <div class="fg"><label>次のアクション</label><input placeholder="電話にて初回ヒアリング" /></div>
+            <div class="fg"><label>期限</label><input type="date" /></div>
+          </div>
+          <div class="fg" style="margin-top:10px"><label>メモ</label><textarea placeholder="備考・希望詳細など"></textarea></div>
+          <div style="display:flex;gap:8px;margin-top:14px;align-items:center">
+            <button class="btn btn-primary">登録する</button>
+            <button class="btn btn-outline">キャンセル</button>
+            <span style="font-size:11px;color:var(--muted);margin-left:8px">登録時に過去ログを自動照合します</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 反響受信トレイ -->
+      <div class="page" id="page-inbox">
+        <div style="background:var(--red-l);border:0.5px solid #F09595;border-radius:8px;padding:9px 14px;display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:12px;color:var(--red);font-weight:600">
+          ⚡ 新着反響が 1件 あります — SUUMO からの自動解析済みメール
+        </div>
+
+        <div class="inbox-card inbox-new" style="margin-bottom:14px">
+          <div class="inbox-header">
+            <span class="badge badge-suumo">SUUMO</span>
+            <strong style="font-size:14px">新着反響 — メールから自動解析</strong>
+            <span style="margin-left:auto;font-size:11px;color:var(--muted)">今日 11:42</span>
+          </div>
+          <div class="extracted-grid">
+            <div class="ex-cell"><div class="l">氏名（抽出）</div><div class="v">山田 太郎</div></div>
+            <div class="ex-cell"><div class="l">電話番号（抽出）</div><div class="v">080-1234-5678</div></div>
+            <div class="ex-cell"><div class="l">物件（抽出）</div><div class="v">港区 マンション</div></div>
+            <div class="ex-cell"><div class="l">内見希望</div><div class="v">あり</div></div>
+            <div class="ex-cell"><div class="l">属性</div><div class="v">購入希望</div></div>
+            <div class="ex-cell"><div class="l">過去照合結果</div><div class="v" style="color:#085041">新規顧客</div></div>
+          </div>
+          <div class="g2" style="margin-bottom:10px">
+            <div class="fg"><label>次のアクション（確認して登録）</label><input value="電話にて初回ヒアリング" /></div>
+            <div class="fg"><label>期限</label><input type="date" value="2026-06-16" /></div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-primary">CRMへ登録する</button>
+            <button class="btn btn-outline">スキップ</button>
+          </div>
+        </div>
+
+        <div class="section-divider"><span>処理済み</span></div>
+
+        <div class="inbox-card">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="badge badge-suumo">SUUMO</span>
+            <strong>田中 花子</strong>
+            <span class="badge badge-return">再訪</span>
+            <span style="font-size:11px;color:var(--muted)">090-0001-1111 ／ 渋谷区 マンション</span>
+            <span style="margin-left:auto;font-size:11px;color:var(--muted)">6/14 09:12</span>
+            <span class="badge badge-done">登録済</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 物件マッチング -->
+      <div class="page" id="page-matching">
+        <div class="card">
+          <div class="card-title">新規物件情報を入力 — 希望条件が近い顧客を自動抽出</div>
+          <div class="g4" style="margin-bottom:12px">
+            <div class="fg"><label>物件種別</label><select id="mk-type"><option>マンション</option><option>戸建</option><option>土地</option></select></div>
+            <div class="fg"><label>エリア</label><input id="mk-area" value="渋谷区" /></div>
+            <div class="fg"><label>価格</label><input id="mk-price" value="4,200万円" /></div>
+            <div class="fg"><label>間取り</label><input value="3LDK" /></div>
+            <div class="fg"><label>築年数</label><input value="5年" /></div>
+            <div class="fg"><label>広さ</label><input value="72㎡" /></div>
+            <div class="fg"><label>問い合わせ期間</label>
+              <select id="mk-period">
+                <option value="12">直近1年</option>
+                <option value="6">直近6ヶ月</option>
+                <option value="3">直近3ヶ月</option>
+              </select>
+            </div>
+            <div style="display:flex;align-items:flex-end">
+              <button class="btn btn-primary" onclick="runMatch()" style="width:100%">マッチング実行</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="match-result" style="display:none">
+          <div class="match-box-section" style="margin-bottom:14px">
+            <div class="match-box-title">
+              ✦ 条件が近い顧客が <span id="match-count" style="font-size:16px;font-weight:700">0</span> 名見つかりました
+            </div>
+            <div id="match-customer-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">マッチした顧客へのご案内メール（任意・送信前確認）</div>
+            <div class="g2" style="margin-bottom:10px">
+              <div class="fg"><label>件名</label><input value="【新着物件のご案内】渋谷区 3LDK マンション 4,200万円" /></div>
+              <div class="fg"><label>送信対象</label><input value="チェックした顧客（2名）" /></div>
+            </div>
+            <div class="fg" style="margin-bottom:12px">
+              <label>本文プレビュー</label>
+              <div class="mail-preview">田中 花子 様
+
+いつもお世話になっております。tento の川手でございます。
+この度、ご希望条件に近い新着物件のご案内です。
+
+■ 物件概要
+所在地：渋谷区
+種別：マンション ／ 3LDK ／ 72㎡
+価格：4,200万円 ／ 築5年
+
+ご興味がございましたら、お気軽にご連絡ください。
+内見のご手配もいたします。</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn btn-blue">選択した顧客にメール送信</button>
+              <button class="btn btn-outline">内容を編集する</button>
+              <span style="font-size:11px;color:var(--muted);margin-left:8px">送信前に必ず内容をご確認ください</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- 顧客詳細モーダル -->
+<div class="detail-overlay" id="detail-overlay" onclick="closeDetail(event)">
+  <div class="detail-modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="av" style="width:38px;height:38px;background:var(--blue-l);color:#0C447C;font-size:13px">田中</div>
+      <div>
+        <div style="font-size:16px;font-weight:700">田中 花子 <span class="badge badge-buy">購入</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">090-0001-1111 ／ hanako@example.com</div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('detail-overlay').classList.remove('on')">✕</button>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-cell"><div class="l">物件種別</div><div class="v">マンション</div></div>
+      <div class="info-cell"><div class="l">希望額</div><div class="v">4,000万円</div></div>
+      <div class="info-cell"><div class="l">間取り</div><div class="v">3LDK以上</div></div>
+      <div class="info-cell"><div class="l">希望時期</div><div class="v">2026年内</div></div>
+      <div class="info-cell"><div class="l">エリア</div><div class="v">渋谷区</div></div>
+      <div class="info-cell"><div class="l">家族構成</div><div class="v">夫婦＋子1人</div></div>
+      <div class="info-cell"><div class="l">職業</div><div class="v">会社員</div></div>
+      <div class="info-cell"><div class="l">内見希望</div><div class="v">あり</div></div>
+    </div>
+
+    <div class="divv"></div>
+    <div class="card-title">アクション履歴</div>
+    <div class="action-log">
+      <div class="log-row"><span class="log-date">6/14</span><span>SUUMO から反響 → 自動登録</span><span class="badge badge-done" style="margin-left:auto">完了</span></div>
+      <div class="log-row"><span class="log-date">6/14</span><span>電話で初回ヒアリング実施</span><span class="badge badge-done" style="margin-left:auto">完了</span></div>
+      <div class="log-row log-alert"><span class="log-date" style="color:var(--red)">6/15</span><span style="font-weight:600;color:var(--red)">内見日程調整（本日期限）</span><span class="badge badge-delay" style="margin-left:auto">期限切れ</span></div>
+    </div>
+
+    <div class="divv"></div>
+    <div class="card-title">次のアクション・追加情報</div>
+    <div class="g2" style="margin-bottom:10px">
+      <div class="fg"><label>次のアクション</label><input value="内見日程調整 → 日程を連絡する" /></div>
+      <div class="fg"><label>期限</label><input type="date" value="2026-06-17" /></div>
+    </div>
+    <div class="fg" style="margin-bottom:14px">
+      <label>追加メモ（他社成約、時期・金額変更など後から更新可）</label>
+      <textarea placeholder="例：他社で成約済み（2026/6 港区マンション 4,200万円）"></textarea>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary">保存する</button>
+      <button class="btn btn-outline">アクション完了にする</button>
+      <button class="btn btn-danger" style="margin-left:auto">削除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const customers=[
+  {av:'田中',avC:'var(--blue-l)',avT:'#0C447C',name:'田中 花子',attr:'購入',tel:'090-0001-1111',type:'マンション',price:'4,000万円',area:'渋谷区',action:'内見日程調整',deadline:'今日',status:'要対応',statusC:'badge-today',rowC:'row-delay',id:'tanaka'},
+  {av:'佐藤',avC:'var(--amber-l)',avT:'#633806',name:'佐藤 一郎',attr:'売却',tel:'080-2222-3333',type:'戸建',price:'5,500万円',area:'世田谷区',action:'査定書送付',deadline:'昨日',status:'遅延',statusC:'badge-delay',rowC:'row-delay',id:'sato'},
+  {av:'鈴木',avC:'var(--green-l)',avT:'#085041',name:'鈴木 健太',attr:'購入',tel:'070-3333-4444',type:'土地',price:'3,000万円',area:'杉並区',action:'物件紹介メール',deadline:'6/18',status:'未対応',statusC:'badge-pending',rowC:'',id:'suzuki'},
+  {av:'高橋',avC:'#EEEDFE',avT:'#3C3489',name:'高橋 美咲',attr:'購入',tel:'090-5555-6666',type:'マンション',price:'6,000万円',area:'港区',action:'電話フォロー',deadline:'6/20',status:'未対応',statusC:'badge-pending',rowC:'',id:'takahashi'},
+  {av:'伊藤',avC:'#F1EFE8',avT:'#444441',name:'伊藤 さくら',attr:'売却',tel:'080-7777-8888',type:'マンション',price:'3,800万円',area:'新宿区',action:'他社で成約済み',deadline:'—',status:'完了',statusC:'badge-done',rowC:'',id:'ito'},
+];
+
+function renderList(data){
+  const tbody=document.getElementById('customer-tbody');
+  tbody.innerHTML=data.map(c=>`
+    <tr class="${c.rowC}">
+      <td><div class="av" style="background:${c.avC};color:${c.avT}">${c.av}</div></td>
+      <td><strong>${c.name}</strong></td>
+      <td><span class="badge badge-${c.attr==='購入'?'buy':'sell'}">${c.attr}</span></td>
+      <td>${c.tel}</td>
+      <td>${c.type}</td>
+      <td>${c.price}</td>
+      <td>${c.area}</td>
+      <td style="font-size:11px">${c.action}</td>
+      <td style="font-size:11px;${c.deadline==='今日'||c.deadline==='昨日'?'color:var(--red);font-weight:600':'color:var(--muted)'}">${c.deadline}</td>
+      <td><span class="badge ${c.statusC}">${c.status}</span></td>
+      <td><div class="actions"><button class="btn-xs" onclick="openDetail('${c.id}')">詳細</button></div></td>
+    </tr>
+  `).join('');
+  document.getElementById('list-count').textContent=data.length+'件';
+}
+renderList(customers);
+
+function filterList(){
+  const q=document.getElementById('search-input').value.toLowerCase();
+  const attr=document.getElementById('filter-attr').value;
+  const st=document.getElementById('filter-status').value;
+  const filtered=customers.filter(c=>{
+    const matchQ=!q||c.name.includes(q)||c.tel.includes(q);
+    const matchA=!attr||c.attr===attr;
+    const matchS=!st||c.status.includes(st);
+    return matchQ&&matchA&&matchS;
+  });
+  renderList(filtered);
+}
+
+const pages={dashboard:'ダッシュボード',customers:'顧客リスト',register:'新規登録',inbox:'反響受信トレイ',matching:'物件マッチング'};
+const navIds={dashboard:'page-dashboard',customers:'page-customers',register:'page-register',inbox:'page-inbox',matching:'page-matching'};
+
+function nav(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));
+  document.getElementById('page-'+id).classList.add('on');
+  document.getElementById('topbar-title').textContent=pages[id];
+  const navItems=document.querySelectorAll('.nav-item');
+  navItems.forEach(n=>{if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+id+"'"))n.classList.add('on');});
+}
+
+function openDetail(id){
+  document.getElementById('detail-overlay').classList.add('on');
+}
+function closeDetail(e){
+  if(e.target===document.getElementById('detail-overlay'))
+    document.getElementById('detail-overlay').classList.remove('on');
+}
+
+function checkDuplicate(el){
+  const val=el.value.replace(/-/g,'');
+  document.getElementById('dup-alert').style.display=val.length>=7&&val.includes('00010001')||val.includes('0001')?'block':'none';
+}
+
+const matchData=[
+  {av:'田中',avC:'var(--blue-l)',avT:'#0C447C',name:'田中 花子',attr:'購入',type:'マンション',area:'渋谷区',price:'4,000万円',date:'6/14'},
+  {av:'高橋',avC:'#EEEDFE',avT:'#3C3489',name:'高橋 美咲',attr:'購入',type:'マンション',area:'港区',price:'6,000万円',date:'5/20'},
+  {av:'鈴木',avC:'var(--green-l)',avT:'#085041',name:'鈴木 健太',attr:'購入',type:'土地',area:'杉並区',price:'3,000万円',date:'4/10'},
+];
+
+function runMatch(){
+  const type=document.getElementById('mk-type').value;
+  const hits=matchData.filter(c=>c.type===type||c.area.includes('渋谷')||c.area.includes('港'));
+  document.getElementById('match-count').textContent=hits.length;
+  document.getElementById('match-customer-list').innerHTML=hits.map(c=>`
+    <div class="matched-customer">
+      <input type="checkbox" checked style="width:14px;height:14px;flex-shrink:0" />
+      <div class="av" style="background:${c.avC};color:${c.avT};width:26px;height:26px;font-size:10px">${c.av}</div>
+      <strong>${c.name}</strong>
+      <span class="badge badge-buy" style="font-size:10px">購入</span>
+      <span style="color:var(--muted)">${c.type} ／ ${c.area} ／ ${c.price}</span>
+      <span style="margin-left:auto;font-size:10px;color:var(--muted)">反響 ${c.date}</span>
+    </div>
+  `).join('');
+  document.getElementById('match-result').style.display='block';
+}
+
+function toggleAttr(){
+  const v=document.getElementById('attr-select').value;
+  document.querySelector('#price-label label').textContent=v==='購入希望'?'希望購入額':'希望売却額';
+}
+</script>
+</body>
+</html>
